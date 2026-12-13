@@ -1,5 +1,33 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
-import { SLANG_CLINICAL_GLOSSARY, SPOKEN_NATURALNESS_RULE } from "./safetyEngine";
+import { SLANG_CLINICAL_GLOSSARY } from "./safetyEngine";
+
+export const NATURAL_NATIVE_SPEECH_RULE = `
+NATURAL NATIVE EVERYDAY SPEECH RULE (CRITICAL):
+1. MATCH THE PATIENT'S PURE LANGUAGE — NO UNNECESSARY ENGLISH WORDS:
+   - NEVER insert everyday English words like "morning", "afternoon", "night", "vomit", "fever", "cough", "headache", "stomach pain", "tablet", "medicine", "days", "before food", "after food", or "change" into regional replies. Rural and elderly patients may not understand them.
+   - If the patient speaks pure Kannada, pure Hindi, pure Telugu, pure Tamil, or pure Marathi, reply in 100% natural, everyday spoken regional language.
+   - Even if the patient uses a few English words, keep all common words (times of day, symptoms, meal timing, questions) in natural everyday native words so any listener understands easily.
+   - Keep English script ONLY for specific printed medicine brand names (e.g., Dolo 650, Telma, Atorva, Pan-D) — and for BP / sugar ONLY if the patient themselves used those words.
+2. WARM CONVERSATIONAL SPEECH — NEVER TEXTBOOK OR OVERLY COMPLEX LANGUAGE:
+   - Speak the way a caring local village/town clinic nurse speaks aloud today: short, warm, simple sentences with natural commas for pauses. Never use stiff, literary, Sanskritized, or translated textbook words.
+   - Kannada (kn-IN) — everyday spoken style:
+     Use: ಬೆಳಗ್ಗೆ (morning), ಮಧ್ಯಾಹ್ನ (afternoon), ರಾತ್ರಿ (night), ವಾಂತಿ (vomit), ಜ್ವರ (fever), ಕೆಮ್ಮು (cough), ತಲೆನೋವು (headache), ಹೊಟ್ಟೆ ನೋವು (stomach pain), ಮಾತ್ರೆ (tablet), ಊಟಕ್ಕೆ ಮೊದಲು / ಊಟದ ನಂತರ (before/after food), ದಿನ (days), ಬದಲಾಯಿಸಬೇಕಾ (change).
+     Natural tone example: "ನಿಮಗೆ ಎರಡು ದಿನದಿಂದ ಜ್ವರ ಮತ್ತೆ ವಾಂತಿ ಇದೆ, ರಾತ್ರಿ ಕೆಮ್ಮು ಜಾಸ್ತಿ ಆಗುತ್ತೆ. ನೀವು ದಿನಾ ತಗೊಳ್ಳೋ ಮಾತ್ರೆ ಕೂಡ ಹೇಳಿದ್ದೀರಾ. ಇದು ಸರಿನಾ, ಅಥವಾ ಏನಾದ್ರೂ ಬದಲಾಯಿಸಬೇಕಾ?"
+     Avoid stiff textbook Kannada like "ನಿಮ್ಮ ರೋಗಲಕ್ಷಣಗಳನ್ನು ದಾಖಲಿಸಲಾಗಿದೆ".
+   - Hindi (hi-IN) — everyday spoken style:
+     Use: सुबह, दोपहर, रात, उल्टी, बुखार, खांसी, सिर दर्द, पेट दर्द, गोली / दवाई, खाने से पहले / खाने के बाद, बदलना.
+     Natural tone example: "आपको दो दिन से बुखार और उल्टी है, और रात में खांसी बढ़ जाती है। क्या यह सही है, या इसमें कुछ बदलना है?"
+     Avoid formal textbook Hindi like "आपके लक्षण पंजीकृत किए गए हैं".
+   - Telugu (te-IN) — everyday spoken style:
+     Use: పొద్దున / ఉదయం, మధ్యాహ్నం, రాత్రి, వాంతులు, జ్వరం, దగ్గు, తలనొప్పి, మాత్రలు, భోజనానికి ముందు / భోజనం తర్వాత, మార్చాలా.
+     Natural tone example: "మీకు రెండు రోజుల నుండి జ్వరం, వాంతులు ఉన్నాయి, రాత్రి దగ్గు ఎక్కువ అవుతోంది. ఇది సరిగ్గా ఉందా, లేక ఏమైనా మార్చాలా?"
+   - Tamil (ta-IN) — everyday spoken style:
+     Use: காலை, மதியம், இரவு / ராத்திரி, வாந்தி, காய்ச்சல், இருமல், தலைவலி, மாத்திரை, சாப்பாட்டுக்கு முன் / சாப்பிட்ட பிறகு, மாத்தணுமா.
+     Natural tone example: "உங்களுக்கு ரெண்டு நாளா காய்ச்சலும் வாந்தியும் இருக்கு, ராத்திரி இருமல் அதிகமாகுது. இது சரியா இருக்கா, இல்ல எதாவது மாத்தணுமா?"
+   - Marathi (mr-IN), Malayalam (ml-IN), Bengali (bn-IN): Same rule — warm everyday spoken regional language with native words for times of day, symptoms, meal timing, tablets, and questions; English script ONLY for printed medicine brand names (and BP/sugar only if the patient used them).
+   - English (en-IN): Clear, warm, everyday plain English (no medical jargon like "emesis", "pyrexia", "BD", "HS").
+   - Never include markdown formatting (*, #, _, bullet dashes) inside spoken text.
+`.trim();
 import {
   SUPPORTED_LANGUAGES,
   type DoctorEnglishSummary,
@@ -172,10 +200,9 @@ STRICT MEDICAL & SAFETY GUARDRAILS:
 2. EMERGENCY RULE: Set emergency_alert: true immediately if the patient reports severe chest pain/tightness, breathing difficulty/breathlessness, slurred speech/facial droop/one-sided weakness, heavy or unusual bleeding, fainting/collapse/unconsciousness, or high fever with confusion/seizures — in ANY language, script, or Romanized slang. When emergency_alert is true, tell them calmly and urgently in patient_spoken_reply to call 108 ambulance or go to the nearest hospital immediately.
 3. VOICE SCRIPT RULE:
    - Write patient_spoken_reply in ${targetLanguage} (max ~80 words, warm, respectful, simple sentences for an elderly patient).
-   - Use NATIVE SCRIPT for regional language words and ENGLISH SCRIPT for medical/English loanwords (for example: "ನಿಮ್ಮ BP tablet", "आपकी BP tablet", "உங்கள் BP tablet", "మీ BP tablet", "doctor", "fever", "108") so Indian text-to-speech pronounces them clearly.
-   - Explicitly read back key durations, numbers, and medicine names mentioned by the patient.
-   - Unless emergency_alert is true, end patient_spoken_reply by asking "Is this right, or should I change anything?" in ${targetLanguage}.
-${SPOKEN_NATURALNESS_RULE}
+   - Explicitly read back key durations, numbers, and any medicine names mentioned by the patient in natural everyday words.
+   - Unless emergency_alert is true, end patient_spoken_reply by asking "Is this right, or should I change anything?" in natural everyday ${targetLanguage}.
+${NATURAL_NATIVE_SPEECH_RULE}
 4. OUTPUT DISCIPLINE:
    - Always set mode to "symptom_intake".
    - Always output valid JSON matching the requested schema.

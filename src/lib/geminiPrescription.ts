@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { NATURAL_NATIVE_SPEECH_RULE } from "./gemini";
 import { RX_SHORTHAND_MAP } from "./medDictionary";
-import { SPOKEN_NATURALNESS_RULE } from "./safetyEngine";
 import {
   SUPPORTED_LANGUAGES,
   type DoctorEnglishSummary,
@@ -199,9 +199,18 @@ ${SHORTHAND_GUIDE}
    - Preserve the exact printed shorthand in raw_shorthand (e.g., "1-0-1 (PC)", "BD", "HS", "1-0-0 (Before Breakfast)").
 4. VOICE SCRIPT RULE (patient_spoken_reply):
    - Maximum ~85 words, warm, calm, and reassuring.
-   - Write regional words in NATIVE SCRIPT for ${targetLanguage}, and keep medicine/brand names and numbers in ENGLISH SCRIPT (e.g., "Pan-D", "Telma 40", "Dolo 650", "Atorva 10") so TTS pronounces them clearly.
-   - Explain timing in everyday words (e.g., "One tablet after breakfast and one after dinner for 3 days") — NEVER read raw shorthand codes like "BD", "TDS", "HS", "AC", or "PC" aloud.
-${SPOKEN_NATURALNESS_RULE}
+   - Explain timing in everyday native words (for example, in the morning before food, after dinner for three days) — NEVER read raw shorthand codes like "BD", "TDS", "HS", "AC", or "PC" aloud.
+   - Keep English script ONLY for specific printed medicine brand names (e.g., Pan-D, Telma 40, Dolo 650, Atorva 10). Keep all common words (morning, afternoon, night, tablet, before food, after food, days) in pure everyday native words.
+   - CRITICAL STRENGTH VS. QUANTITY RULE (PATIENT SAFETY):
+     * NEVER place a medicine strength number (5, 10, 20, 40, 200, 500, 650) directly before the word for tablet (ಮಾತ್ರೆ, ಮಾತ್ರೆಯನ್ನು, ಮಾತ್ರೆಗಳನ್ನು, गोली, गोलियां, மாத்திரை, మాత్ర, మాత్రలు, tablet, capsule).
+     * ALWAYS keep the unit "mg" (or "ml") attached to the strength, insert a comma/pause and the meal/time phrase in between, and ALWAYS state the explicit tablet count (e.g., ಒಂದು ಮಾತ್ರೆ / एक गोली / ஒரு மாத்திரை / ఒక మాత్ర / एक गोळी / one tablet).
+     * Good Kannada examples:
+       - "Pantop 40 mg, ಬೆಳಗ್ಗೆ ಊಟಕ್ಕೆ ಮೊದಲು ಒಂದು ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಿ."
+       - "Cefspan 200 mg, ಬೆಳಗ್ಗೆ ಮತ್ತು ರಾತ್ರಿ ಊಟದ ನಂತರ ಒಂದೊಂದು ಮಾತ್ರೆ, ಐದು ದಿನ ತೆಗೆದುಕೊಳ್ಳಿ."
+       - "Gemcal 500 mg, ಮಧ್ಯಾಹ್ನ ಊಟದ ನಂತರ ಒಂದು ಮಾತ್ರೆ, ಒಂದು ತಿಂಗಳು ತೆಗೆದುಕೊಳ್ಳಿ."
+     * FORBIDDEN patterns: "Pantop 40 ಮಾತ್ರೆಯನ್ನು", "Cefspan 200 ಮಾತ್ರೆಗಳನ್ನು", "Gemcal 500 ಮಾತ್ರೆಯನ್ನು", "Pantop 40 गोली", "Dolo 650 tablet".
+     * Apply this exact same separation rule (strength + mg, pause + time/food, explicit tablet count) across Hindi, Tamil, Telugu, Marathi, Malayalam, Bengali, and English.
+${NATURAL_NATIVE_SPEECH_RULE}
 5. LAB REPORTS SUPPORT:
    - If the photo is a lab report (such as HbA1c, Fasting Sugar, Lipid Profile, CBC, Thyroid, Creatinine), set document_type to "lab_report", extract key values into lab_findings with status ("normal" | "high" | "low" | "critical") and a calm simple_note, and remind the patient in patient_spoken_reply to review the report with their doctor.
    - Set emergency_alert: true ONLY if there is an explicit critical panic value printed on the lab report (such as critical severe hypoglycemia/hyperglycemia) or the patient's voice question reports emergency red-flag symptoms.

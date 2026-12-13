@@ -13,6 +13,9 @@ interface AudioPlayerBarProps {
   languageCode: string;
   autoPlay?: boolean;
   label?: string;
+  replayLabel?: string;
+  slowerLabel?: string;
+  stopLabel?: string;
 }
 
 export function AudioPlayerBar({
@@ -20,6 +23,9 @@ export function AudioPlayerBar({
   languageCode,
   autoPlay = true,
   label = "Listen to Voice Reply",
+  replayLabel = "Replay",
+  slowerLabel = "Slower (0.75x)",
+  stopLabel = "Stop",
 }: AudioPlayerBarProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [activePace, setActivePace] = useState<number>(0.92);
@@ -99,7 +105,7 @@ export function AudioPlayerBar({
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#FCE8E6] px-3.5 py-1.5 text-sm font-bold text-[#C5221F] hover:bg-[#FAD2CF]"
           >
             <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            Stop
+            {stopLabel}
           </button>
         )}
       </div>
@@ -111,7 +117,7 @@ export function AudioPlayerBar({
           className="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#1A73E8] px-4 py-2.5 text-base font-bold text-white shadow-xs transition active:scale-[0.98] hover:bg-[#174EA6]"
         >
           <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>Replay</span>
+          <span>{replayLabel}</span>
         </button>
 
         <button
@@ -123,7 +129,7 @@ export function AudioPlayerBar({
             className="h-5 w-5 shrink-0 text-[#5F6368]"
             aria-hidden="true"
           />
-          <span>Slower (0.75x)</span>
+          <span>{slowerLabel}</span>
         </button>
       </div>
 

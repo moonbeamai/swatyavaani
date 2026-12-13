@@ -273,3 +273,22 @@ export function enforceNonDiagnosis(reply: string): NonDiagnosisCheckResult {
     violations,
   };
 }
+
+const STRENGTH_BEFORE_TABLET_REGEX =
+  /(?<![A-Za-z\d.])([1-9]\d+(?:\.\d+)?|[5-9](?:\.\d+)?)(?!\s*(?:mg|ml|mcg|gm|g|iu)\b)\s*[,;:\-–—]?\s*(ಮಾತ್ರೆ(?:ಯನ್ನು|ಗಳು|ಗಳನ್ನು|ಗೆ|ಯ)?|ಕ್ಯಾಪ್ಸೂಲ್|गोली|गोलियां|गोलियाँ|गोळी|गोळ्या|कैप्सूल|மாத்திரை(?:கள்|யை|களையும்|யும்)?|మాత్ర(?:లు|ను|లను)?|ഗുളിക(?:കൾ)?|বড়ি|ট্যাবলেট|tablets?|capsules?)(?=$|[\s.,;!?])/gi;
+
+/**
+ * Deterministic safety guard preventing medicine strength numbers (>= 5, e.g. 40, 200, 500, 650)
+ * from appearing right before tablet/capsule words without "mg", which would otherwise sound
+ * like "40 tablets" or "200 tablets" when read aloud by TTS.
+ */
+export function enforceStrengthUnitSafety(text: string): string {
+  const input = (text || "").trim();
+  if (!input) return input;
+
+  return input.replace(
+    STRENGTH_BEFORE_TABLET_REGEX,
+    (_match, strength: string, tabletWord: string) =>
+      `${strength} mg, ${tabletWord}`
+  );
+}

@@ -57,6 +57,74 @@ const GREEN_BUTTON_PROMPT: Record<SupportedLanguageCode, string> = {
   "en-IN": "Please press the green button to speak.",
 };
 
+const COLOUR_BUTTON_INSTRUCTION: Record<string, string> = {
+  "hi-IN":
+    "अगर यह सही है, तो हरा बटन दबाइए। अगर कुछ बदलना है, तो पीला बटन दबाइए।",
+  "kn-IN":
+    "ಇದು ಸರಿ ಇದ್ದರೆ ಹಸಿರು ಬಟನ್ ಒತ್ತಿ. ಏನಾದರೂ ಬದಲಾಯಿಸಬೇಕಿದ್ದರೆ ಹಳದಿ ಬಟನ್ ಒತ್ತಿ.",
+  "ta-IN":
+    "இது சரியாக இருந்தால் பச்சை பட்டனை அழுத்துங்கள். ஏதாவது மாற்ற வேண்டுமானால் மஞ்சள் பட்டனை அழுத்துங்கள்.",
+  "te-IN":
+    "ఇది సరిగ్గా ఉంటే ఆకుపచ్చ బటన్ నొక్కండి. ఏమైనా మార్చాలంటే పసుపు బటన్ నొక్కండి.",
+  "mr-IN":
+    "हे बरोबर असेल तर हिरवे बटण दाबा. काही बदलायचे असेल तर पिवळे बटण दाबा.",
+  "en-IN":
+    "If this is right, press the green button. To change anything, press the yellow button.",
+};
+
+interface SymptomUiLabels {
+  replay: string;
+  slower: string;
+  confirm: string;
+  change: string;
+  recordAgain: string;
+}
+
+const UI_LABELS: Record<string, SymptomUiLabels> = {
+  "hi-IN": {
+    replay: "फिर से सुनें",
+    slower: "धीरे (0.75×)",
+    confirm: "हाँ, सही है",
+    change: "बोलकर बदलें",
+    recordAgain: "फिर से बोलें",
+  },
+  "kn-IN": {
+    replay: "ಮತ್ತೆ ಕೇಳಿ",
+    slower: "ನಿಧಾನ (0.75×)",
+    confirm: "ಹೌದು, ಸರಿ ಇದೆ",
+    change: "ಮಾತನಾಡಿ ಬದಲಿಸಿ",
+    recordAgain: "ಮತ್ತೆ ಹೇಳಿ",
+  },
+  "ta-IN": {
+    replay: "மீண்டும் கேள்",
+    slower: "மெதுவாக (0.75×)",
+    confirm: "ஆம், சரி",
+    change: "பேசி மாற்று",
+    recordAgain: "மீண்டும் பேசு",
+  },
+  "te-IN": {
+    replay: "మళ్ళీ వినండి",
+    slower: "నెమ్మదిగా (0.75×)",
+    confirm: "అవును, సరైంది",
+    change: "మాట్లాడి మార్చండి",
+    recordAgain: "మళ్ళీ చెప్పండి",
+  },
+  "mr-IN": {
+    replay: "पुन्हा ऐका",
+    slower: "हळू (0.75×)",
+    confirm: "हो, बरोबर आहे",
+    change: "बोलून बदला",
+    recordAgain: "पुन्हा बोला",
+  },
+  "en-IN": {
+    replay: "Replay",
+    slower: "Slower (0.75×)",
+    confirm: "Yes, This is Right",
+    change: "Speak to Change",
+    recordAgain: "Record Again",
+  },
+};
+
 interface SymptomVoicePrompts {
   retryUnclear: string;
   retryTooShort: string;
@@ -406,6 +474,22 @@ function SymptomsContent() {
     ];
   }, [response]);
 
+  const uiLabels = UI_LABELS[language] || UI_LABELS["en-IN"];
+
+  const playbackSpokenText = useMemo(() => {
+    if (!response) return "";
+    const baseReply = response.patient_spoken_reply.trim();
+    if (isConfirmed || !baseReply) {
+      return baseReply;
+    }
+    const targetLang = response.detected_language || language;
+    const colourInstruction =
+      COLOUR_BUTTON_INSTRUCTION[targetLang] ||
+      COLOUR_BUTTON_INSTRUCTION[language] ||
+      COLOUR_BUTTON_INSTRUCTION["en-IN"];
+    return `${baseReply} ${colourInstruction}`;
+  }, [response, isConfirmed, language]);
+
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-white sm:border-x sm:border-[#DADCE0] sm:shadow-xl">
       {/* Sticky Google White Top Bar */}
@@ -728,10 +812,12 @@ function SymptomsContent() {
               </p>
 
               <AudioPlayerBar
-                text={response.patient_spoken_reply}
+                text={playbackSpokenText}
                 languageCode={response.detected_language || language}
-                autoPlay
+                autoPlay={!isConfirmed}
                 label="Listen to Your Summary"
+                replayLabel={uiLabels.replay}
+                slowerLabel={uiLabels.slower}
               />
 
               {isEditMode ? (
@@ -759,6 +845,7 @@ function SymptomsContent() {
                     compact
                     idleLabel="Tap to Speak Change"
                     recordingLabel="Listening for Change — Stop"
+                    onRecordingStart={() => stopSpeaking()}
                     onQualityIssue={handleQualityIssue}
                     onRecordingComplete={(blob, mime) =>
                       void submitAudioToAnalyze(blob, mime, true)
@@ -779,20 +866,23 @@ function SymptomsContent() {
                         : "bg-[#1E8E3E] hover:bg-[#137333]"
                     }`}
                   >
-                    <CheckCircle2
-                      className="h-6 w-6 shrink-0"
+                    <Check
+                      className="h-6 w-6 shrink-0 stroke-[3]"
                       aria-hidden="true"
                     />
-                    <span>Yes, This is Right</span>
+                    <span>{uiLabels.confirm}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleOpenVoiceEdit}
-                    className="flex min-h-[58px] items-center justify-center gap-2 rounded-full border border-[#B06000]/35 bg-[#FEF7E0] px-4 py-3 text-lg font-extrabold text-[#B06000] shadow-2xs transition active:scale-[0.98] hover:bg-[#FEEFC3]"
+                    className="flex min-h-[58px] items-center justify-center gap-2 rounded-full border-2 border-[#F9AB00] bg-[#FEF7E0] px-4 py-3 text-lg font-extrabold text-[#B06000] shadow-2xs transition active:scale-[0.98] hover:bg-[#FEEFC3]"
                   >
-                    <Pencil className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span>Speak to Change</span>
+                    <Pencil
+                      className="h-5 w-5 shrink-0 stroke-[2.5]"
+                      aria-hidden="true"
+                    />
+                    <span>{uiLabels.change}</span>
                   </button>
                 </div>
               )}
@@ -809,7 +899,7 @@ function SymptomsContent() {
                 className="h-5 w-5 shrink-0 text-[#1E8E3E]"
                 aria-hidden="true"
               />
-              <span>Record Again</span>
+              <span>{uiLabels.recordAgain}</span>
             </button>
 
             <TraceDrawer trace={response.trace} />

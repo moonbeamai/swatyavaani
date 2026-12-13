@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
-import { SLANG_CLINICAL_GLOSSARY, SPOKEN_NATURALNESS_RULE } from "./safetyEngine";
+import { NATURAL_NATIVE_SPEECH_RULE } from "./gemini";
+import { SLANG_CLINICAL_GLOSSARY } from "./safetyEngine";
 import { SUPPORTED_LANGUAGES } from "./types";
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -128,8 +129,8 @@ YOUR TASK:
   * "fasting" -> empty stomach in the morning
   * "SOS" -> only when needed
 - Record every simplified shorthand/jargon mapping in simplified_medical_terms (for example: ["BD → morning and night", "AC → before food"]).
-- Write regional words in NATIVE SCRIPT for ${patientLanguage}, and keep common English medical loanwords ("BP", "sugar", "tablet", "capsule", medicine names like "Dolo 650", "Telma 40", "doctor") in ENGLISH SCRIPT so Indian TTS pronounces them clearly.
-${SPOKEN_NATURALNESS_RULE}
+- Keep English script ONLY for specific printed medicine brand names (e.g., Dolo 650, Telma 40, Atorva) — and for BP / sugar ONLY if the patient used those words. Keep all common words (times of day, symptoms, meal timing, tablet/medicine, days) in pure everyday native words for ${patientLanguage}.
+${NATURAL_NATIVE_SPEECH_RULE}
 `;
 
   return `

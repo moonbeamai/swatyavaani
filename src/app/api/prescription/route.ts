@@ -4,6 +4,7 @@ import { verifyMedicationName } from "@/lib/medDictionary";
 import {
   detectDeterministicEmergency,
   enforceNonDiagnosis,
+  enforceStrengthUnitSafety,
   type EmergencyDetectionResult,
 } from "@/lib/safetyEngine";
 import { transcribeWithSarvam } from "@/lib/sarvam";
@@ -233,6 +234,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const nonDiagnosisCheck = enforceNonDiagnosis(replyText);
+    const safeSpokenReply = enforceStrengthUnitSafety(nonDiagnosisCheck.reply);
     const latencyMs = Math.max(1, Date.now() - startedAt);
 
     const payload: SwasthyaResponse = {
@@ -251,7 +253,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       doctor_english_summary: geminiResult.doctor_english_summary,
       medication_schedule: enrichedSchedule,
       lab_findings: geminiResult.lab_findings,
-      patient_spoken_reply: nonDiagnosisCheck.reply,
+      patient_spoken_reply: safeSpokenReply,
       trace: {
         stt_engine: sttEngine,
         llm_engine: "gemini-3.5-flash-lite",

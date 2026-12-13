@@ -44,6 +44,7 @@ import {
 } from "@/lib/imageQualityGuard";
 import { RX_SHORTHAND_MAP } from "@/lib/medDictionary";
 import { speakText, stopSpeaking } from "@/lib/ttsClient";
+import { getUiLabels, localizeFoodRule } from "@/lib/uiLabels";
 import type {
   LanguageMetadata,
   MedicationScheduleItem,
@@ -52,7 +53,6 @@ import type {
 } from "@/lib/types";
 
 interface RxVoicePrompts {
-  welcome: string;
   retakeDark: string;
   retakeBlurry: string;
   micUnclear: string;
@@ -60,8 +60,6 @@ interface RxVoicePrompts {
 
 const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
   "kn-IN": {
-    welcome:
-      "ನಿಮ್ಮ prescription ಅಥವಾ report photo ತೆಗೀರಿ, ಮತ್ತೆ ಬೇಕಾದ್ರೆ ಪ್ರಶ್ನೆ ಕೇಳಿ.",
     retakeDark:
       "photo ತುಂಬಾ ಕತ್ತಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಬೆಳಕಿನಲ್ಲಿ ಇನ್ನೊಮ್ಮೆ photo ತೆಗೀರಿ, ಅಥವಾ pharmacist ಹತ್ರ ಕೇಳಿ.",
     retakeBlurry:
@@ -70,8 +68,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ಹೇಳಿ.",
   },
   "hi-IN": {
-    welcome:
-      "अपनी prescription या report की फ़ोटो लें और चाहें तो अपना सवाल पूछें।",
     retakeDark:
       "फ़ोटो बहुत अंधेरी है। कृपया अच्छी रोशनी में फिर से फ़ोटो लें या pharmacist से पूछें।",
     retakeBlurry:
@@ -80,8 +76,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "आपका सवाल साफ़ सुनाई नहीं दिया। कृपया फिर से बोलें।",
   },
   "ta-IN": {
-    welcome:
-      "உங்கள் prescription அல்லது report-ஐ படம் எடுத்து உங்கள் கேள்வியைக் கேளுங்கள்.",
     retakeDark:
       "படம் மிகவும் இருட்டாக உள்ளது. வெளிச்சத்தில் மீண்டும் படம் எடுக்கவும் அல்லது pharmacist-டம் கேட்கவும்.",
     retakeBlurry:
@@ -90,8 +84,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "உங்கள் கேள்வி தெளிவாகக் கேட்கவில்லை. மீண்டும் சொல்லுங்கள்.",
   },
   "te-IN": {
-    welcome:
-      "మీ prescription లేదా report ఫోటో తీసి మీ ప్రశ్నను అడగండి.",
     retakeDark:
       "ఫోటో చాలా చీకటిగా ఉంది. దయచేసి వెలుతురులో మళ్ళీ ఫోటో తీయండి లేదా pharmacist ను అడగండి.",
     retakeBlurry:
@@ -100,8 +92,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "మీ ప్రశ్న స్పష్టంగా వినిపించలేదు. దయచేసి మళ్ళీ చెప్పండి.",
   },
   "ml-IN": {
-    welcome:
-      "നിങ്ങളുടെ prescription അല്ലെങ്കിൽ report ഫോട്ടോ എടുത്ത് ചോദ്യം ചോദിക്കുക.",
     retakeDark:
       "ഫോട്ടോ വളരെ ഇരുണ്ടതാണ്. ദയവായി വെളിച്ചത്തിൽ വീണ്ടും ഫോട്ടോ എടുക്കുക അല്ലെങ്കിൽ pharmacist-നോട് ചോദിക്കുക.",
     retakeBlurry:
@@ -110,8 +100,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "നിങ്ങളുടെ ചോദ്യം വ്യക്തമായി കേട്ടില്ല. ദയവായി വീണ്ടും പറയുക.",
   },
   "mr-IN": {
-    welcome:
-      "तुमच्या prescription किंवा report चा फोटो काढा आणि तुमचा प्रश्न विचारा.",
     retakeDark:
       "फोटो खूप अंधारात आहे. कृपया उजेडात पुन्हा फोटो काढा किंवा pharmacist ला विचारा.",
     retakeBlurry:
@@ -120,8 +108,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "तुमचा प्रश्न नीट ऐकू आला नाही. कृपया पुन्हा बोला.",
   },
   "bn-IN": {
-    welcome:
-      "আপনার prescription বা report-এর ছবি তুলুন এবং আপনার প্রশ্ন জিজ্ঞাসা করুন।",
     retakeDark:
       "ছবিটি খুব অন্ধকার। অনুগ্রহ করে আলোতে আবার ছবি তুলুন অথবা pharmacist-কে জিজ্ঞাসা করুন।",
     retakeBlurry:
@@ -130,7 +116,6 @@ const RX_VOICE_PROMPTS: Record<SupportedLanguageCode, RxVoicePrompts> = {
       "আপনার প্রশ্ন পরিষ্কার শোনা যায়নি। অনুগ্রহ করে আবার বলুন।",
   },
   "en-IN": {
-    welcome: "Take a photo of your prescription and ask your question.",
     retakeDark:
       "The photo looks too dark. Please retake it in brighter light or confirm with your pharmacist.",
     retakeBlurry:
@@ -280,7 +265,9 @@ function PrescriptionContent() {
 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
-  const welcomePlayedRef = useRef(false);
+  const suppressEntryPromptRef = useRef(false);
+
+  const uiLabels = getUiLabels(language);
 
   const response = useMemo(() => {
     if (isSampleDemo) {
@@ -290,12 +277,36 @@ function PrescriptionContent() {
   }, [isSampleDemo, liveResponse, language]);
 
   useEffect(() => {
-    if (isDemoQuery || welcomePlayedRef.current) return;
-    welcomePlayedRef.current = true;
-    const prompt =
-      RX_VOICE_PROMPTS[language]?.welcome || RX_VOICE_PROMPTS["kn-IN"].welcome;
-    void speakText(prompt, language, 0.9);
-  }, [isDemoQuery, language]);
+    if (
+      isDemoQuery ||
+      isSampleDemo ||
+      qualityResult ||
+      liveResponse ||
+      isPreparingImage ||
+      isProcessing
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (suppressEntryPromptRef.current) return;
+      stopSpeaking();
+      const prompt = getUiLabels(language).prescription.entryPrompt;
+      void speakText(prompt, language, 0.92);
+    }, 120);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    isDemoQuery,
+    isSampleDemo,
+    qualityResult,
+    liveResponse,
+    isPreparingImage,
+    isProcessing,
+    language,
+  ]);
 
   useEffect(() => {
     if (!isProcessing) return;
@@ -312,13 +323,17 @@ function PrescriptionContent() {
   }, []);
 
   const handleLanguageSelect = (item: LanguageMetadata) => {
+    suppressEntryPromptRef.current = false;
     setLanguage(item.code);
     setShowLanguagePicker(false);
-    void speakText(item.spokenLabel, item.code, 0.9);
+    if (isSampleDemo || qualityResult || liveResponse) {
+      void speakText(item.spokenLabel, item.code, 0.92);
+    }
   };
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
+    suppressEntryPromptRef.current = true;
     stopSpeaking();
     setStatusNotice(null);
     setIsSampleDemo(false);
@@ -429,6 +444,7 @@ function PrescriptionContent() {
 
   const handleReset = () => {
     stopSpeaking();
+    suppressEntryPromptRef.current = false;
     setIsSampleDemo(false);
     setLiveResponse(null);
     setQualityResult(null);
@@ -440,6 +456,7 @@ function PrescriptionContent() {
   };
 
   const handleLoadSample = () => {
+    suppressEntryPromptRef.current = true;
     stopSpeaking();
     setStatusNotice(null);
     setQualityResult(null);
@@ -477,6 +494,7 @@ function PrescriptionContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
+              onClick={() => stopSpeaking()}
               aria-label="Back to Home"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DADCE0] bg-[#F8F9FA] text-[#202124] hover:bg-[#E8F0FE] hover:text-[#174EA6]"
             >
@@ -670,7 +688,7 @@ function PrescriptionContent() {
                   className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#1A73E8] px-5 py-3 text-lg font-extrabold text-white shadow-sm hover:bg-[#174EA6]"
                 >
                   <Camera className="h-5 w-5" aria-hidden="true" />
-                  <span>Retake Photo</span>
+                  <span>{uiLabels.prescription.retakePhoto}</span>
                 </button>
               </section>
             ) : (
@@ -727,6 +745,8 @@ function PrescriptionContent() {
                     languageCode={response.detected_language || language}
                     autoPlay
                     label="Listen to Plain Explanation"
+                    replayLabel={uiLabels.shared.replay}
+                    slowerLabel={uiLabels.shared.slower}
                   />
                 </section>
 
@@ -743,6 +763,7 @@ function PrescriptionContent() {
                     {TIME_SLOTS.map((slot) => {
                       const items = scheduleBySlot[slot.id];
                       const SlotIcon = slot.icon;
+                      const slotTitle = uiLabels.prescription[slot.id];
 
                       if (items.length === 0) {
                         return (
@@ -760,11 +781,11 @@ function PrescriptionContent() {
                                 />
                               </span>
                               <span className="text-lg font-extrabold text-[#202124]">
-                                {slot.title}
+                                {slotTitle}
                               </span>
                             </div>
                             <span className="rounded-full bg-[#F8F9FA] px-3 py-1 text-sm font-bold text-[#5F6368] border border-[#DADCE0]">
-                              None
+                              {uiLabels.prescription.none}
                             </span>
                           </div>
                         );
@@ -790,7 +811,7 @@ function PrescriptionContent() {
                               <h3
                                 className={`text-lg font-extrabold ${slot.titleColor}`}
                               >
-                                {slot.title}
+                                {slotTitle}
                               </h3>
                             </div>
                             <span
@@ -838,7 +859,10 @@ function PrescriptionContent() {
 
                                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
                                     <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-[#174EA6]">
-                                      {med.food_rule}
+                                      {localizeFoodRule(
+                                        med.food_rule,
+                                        uiLabels.prescription
+                                      )}
                                     </span>
 
                                     <span className="rounded-full border border-[#DADCE0] bg-[#F8F9FA] px-3 py-1 text-[#202124]">
@@ -863,7 +887,7 @@ function PrescriptionContent() {
                                           className="h-3.5 w-3.5"
                                           aria-hidden="true"
                                         />
-                                        Confirm with Pharmacist
+                                        {uiLabels.prescription.confirmPharmacist}
                                       </span>
                                     ) : (
                                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EA] px-3 py-1 text-[#137333]">
@@ -944,7 +968,7 @@ function PrescriptionContent() {
               className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full border border-[#DADCE0] bg-[#F8F9FA] px-5 py-3 text-lg font-bold text-[#202124] hover:bg-[#E8F0FE] hover:text-[#174EA6]"
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
-              <span>Scan Another Prescription</span>
+              <span>{uiLabels.prescription.scanAnother}</span>
             </button>
 
             <TraceDrawer trace={response.trace} />
@@ -995,7 +1019,7 @@ function PrescriptionContent() {
                   className="flex min-h-[58px] w-full items-center justify-center gap-2 rounded-full bg-[#1A73E8] px-5 py-3 text-lg font-extrabold text-white shadow-sm hover:bg-[#174EA6]"
                 >
                   <Camera className="h-5 w-5" aria-hidden="true" />
-                  <span>Retake Photo</span>
+                  <span>{uiLabels.prescription.retakePhoto}</span>
                 </button>
 
                 <button
@@ -1035,7 +1059,7 @@ function PrescriptionContent() {
                     className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#1A73E8]/30 bg-[#E8F0FE] px-4 py-2 text-sm font-bold text-[#174EA6] hover:bg-[#D2E3FC]"
                   >
                     <Mic className="h-4 w-4" aria-hidden="true" />
-                    <span>{voiceQuestionBlob ? "Re-record" : "Ask by Voice"}</span>
+                    <span>{uiLabels.prescription.askByVoice}</span>
                   </button>
                 )}
               </div>
@@ -1085,7 +1109,7 @@ function PrescriptionContent() {
                   onClick={() => void submitPrescription()}
                   className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#1E8E3E] px-5 py-3 text-xl font-extrabold text-white shadow-md transition active:scale-[0.98] hover:bg-[#137333]"
                 >
-                  <span>Explain Prescription</span>
+                  <span>{uiLabels.prescription.explainPrescription}</span>
                 </button>
 
                 <button
@@ -1147,25 +1171,27 @@ function PrescriptionContent() {
                 <button
                   type="button"
                   onClick={() => {
+                    suppressEntryPromptRef.current = true;
                     stopSpeaking();
                     cameraInputRef.current?.click();
                   }}
                   className="flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-[#1A73E8] px-5 py-3 text-lg font-extrabold text-white shadow-sm transition active:scale-[0.98] hover:bg-[#174EA6]"
                 >
                   <Camera className="h-6 w-6" aria-hidden="true" />
-                  <span>Take Photo</span>
+                  <span>{uiLabels.prescription.takePhoto}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
+                    suppressEntryPromptRef.current = true;
                     stopSpeaking();
                     uploadInputRef.current?.click();
                   }}
                   className="flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full border border-[#DADCE0] bg-white px-5 py-3 text-lg font-bold text-[#202124] shadow-2xs transition active:scale-[0.98] hover:bg-[#E8F0FE]/50"
                 >
                   <Upload className="h-5 w-5 text-[#5F6368]" aria-hidden="true" />
-                  <span>Upload Photo</span>
+                  <span>{uiLabels.prescription.uploadPhoto}</span>
                 </button>
               </div>
             </div>

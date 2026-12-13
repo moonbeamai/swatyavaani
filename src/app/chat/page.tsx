@@ -21,6 +21,7 @@ import { EmergencyBanner } from "@/components/EmergencyBanner";
 import { useLanguage } from "@/components/LanguageContext";
 import { TraceDrawer } from "@/components/TraceDrawer";
 import { speakText, stopSpeaking } from "@/lib/ttsClient";
+import { getUiLabels } from "@/lib/uiLabels";
 import type {
   LanguageMetadata,
   SupportedLanguageCode,
@@ -207,6 +208,7 @@ function formatTimer(seconds: number): string {
 interface ChatMicButtonProps {
   role: "doctor" | "patient";
   idleLabel: string;
+  listeningLabel?: string;
   disabled: boolean;
   isRecording: boolean;
   onStartRecording: () => void;
@@ -218,6 +220,7 @@ interface ChatMicButtonProps {
 function ChatMicButton({
   role,
   idleLabel,
+  listeningLabel = "Listening — Tap to Stop",
   disabled,
   isRecording,
   onStartRecording,
@@ -246,7 +249,7 @@ function ChatMicButton({
         {isRecording ? (
           <>
             <Square className="h-5 w-5 shrink-0 fill-current" aria-hidden="true" />
-            <span>Listening — Tap to Stop</span>
+            <span>{listeningLabel}</span>
             <span className="ml-1 rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-sm">
               {formatTimer(elapsedSeconds)}
             </span>
@@ -321,6 +324,31 @@ export default function ChatPage() {
   const analyserAvailableRef = useRef(false);
   const isStoppingRef = useRef(false);
   const rmsSampleCountRef = useRef(0);
+  const suppressEntryPromptRef = useRef(false);
+
+  const uiLabels = getUiLabels(language);
+  const hasTurns = turns.length > 0;
+
+  useEffect(() => {
+    if (
+      hasTurns ||
+      activeSpeaker !== null ||
+      processingSpeaker !== null
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (suppressEntryPromptRef.current) return;
+      stopSpeaking();
+      const prompt = getUiLabels(language).chat.entryPrompt;
+      void speakText(prompt, language, 0.92);
+    }, 120);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [language, hasTurns, activeSpeaker, processingSpeaker]);
 
   const cleanupAudio = useCallback(() => {
     if (rafIdRef.current !== null) {
@@ -578,6 +606,7 @@ export default function ChatPage() {
   const startRecordingFor = async (speaker: "doctor" | "patient") => {
     if (activeSpeaker !== null || processingSpeaker !== null) return;
 
+    suppressEntryPromptRef.current = true;
     stopSpeaking();
     setStatusBanner(null);
 
@@ -735,12 +764,16 @@ export default function ChatPage() {
   };
 
   const handleLanguageSelect = (item: LanguageMetadata) => {
+    suppressEntryPromptRef.current = false;
     setLanguage(item.code);
     setShowLanguagePicker(false);
-    void speakText(item.spokenLabel, item.code, 0.9);
+    if (turns.length > 0) {
+      void speakText(item.spokenLabel, item.code, 0.92);
+    }
   };
 
   const handleLoadSample = () => {
+    suppressEntryPromptRef.current = true;
     stopSpeaking();
     setStatusBanner(null);
     setTurns(buildSampleTurns(language));
@@ -749,6 +782,7 @@ export default function ChatPage() {
 
   const handleClearChat = () => {
     stopSpeaking();
+    suppressEntryPromptRef.current = false;
     setTurns([]);
     setTrace(null);
     setStatusBanner(null);
@@ -783,6 +817,7 @@ export default function ChatPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
+              onClick={() => stopSpeaking()}
               aria-label="Back to Home"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DADCE0] bg-[#F8F9FA] text-[#202124] hover:bg-[#E8F0FE] hover:text-[#174EA6]"
             >
@@ -1014,7 +1049,7 @@ export default function ChatPage() {
                           className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-bold text-[#202124] hover:bg-[#F8F9FA]"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Replay</span>
+                          <span>{isDoctor ? uiLabels.shared.replay : "Replay"}</span>
                         </button>
 
                         {isDoctor && (
@@ -1031,7 +1066,7 @@ export default function ChatPage() {
                             className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-bold text-[#174EA6] hover:bg-[#F8F9FA]"
                           >
                             <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>0.75x</span>
+                            <span>{uiLabels.shared.slower}</span>
                           </button>
                         )}
                       </div>
@@ -1082,14 +1117,14 @@ export default function ChatPage() {
                     void speakText(
                       latestForPatient.translated_text,
                       language,
-                      0.9
+                      0.92
                     )
                   }
                   aria-label="Replay translation for patient"
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#DADCE0] bg-white px-3 py-1 text-xs font-bold text-[#137333] hover:bg-[#E6F4EA]"
                 >
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Replay</span>
+                  <span>{uiLabels.shared.replay}</span>
                 </button>
                 <button
                   type="button"
@@ -1104,7 +1139,7 @@ export default function ChatPage() {
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#DADCE0] bg-white px-3 py-1 text-xs font-bold text-[#202124] hover:bg-[#F8F9FA]"
                 >
                   <Gauge className="h-4 w-4 text-[#5F6368]" aria-hidden="true" />
-                  <span>Slower (0.75x)</span>
+                  <span>{uiLabels.shared.slower}</span>
                 </button>
               </div>
             )}
@@ -1132,7 +1167,8 @@ export default function ChatPage() {
 
           <ChatMicButton
             role="patient"
-            idleLabel={`Tap to Speak — ${languageMeta.nativeName}`}
+            idleLabel={`${uiLabels.chat.tapToSpeak} — ${languageMeta.nativeName}`}
+            listeningLabel={uiLabels.chat.listeningStop}
             disabled={activeSpeaker === "doctor" || processingSpeaker !== null}
             isRecording={activeSpeaker === "patient"}
             onStartRecording={() => void startRecordingFor("patient")}
