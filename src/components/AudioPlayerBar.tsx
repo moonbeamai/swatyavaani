@@ -13,6 +13,7 @@ interface AudioPlayerBarProps {
   languageCode: string;
   autoPlay?: boolean;
   label?: string;
+  subLabel?: string;
   replayLabel?: string;
   slowerLabel?: string;
   stopLabel?: string;
@@ -23,6 +24,7 @@ export function AudioPlayerBar({
   languageCode,
   autoPlay = true,
   label = "Listen to Voice Reply",
+  subLabel = "Tap Replay or Slower anytime",
   replayLabel = "Replay",
   slowerLabel = "Slower (0.75x)",
   stopLabel = "Stop",
@@ -59,10 +61,13 @@ export function AudioPlayerBar({
         onError: () => setIsSpeaking(false),
       });
     }
+  }, [autoPlay, text, languageCode]);
+
+  useEffect(() => {
     return () => {
       stopSpeaking();
     };
-  }, [autoPlay, text, languageCode]);
+  }, []);
 
   const handleStop = () => {
     stopSpeaking();
@@ -93,7 +98,7 @@ export function AudioPlayerBar({
                 ? activePace < 0.85
                   ? "Speaking slowly (0.75x)..."
                   : "Speaking aloud..."
-                : "Tap Replay or Slower anytime"}
+                : subLabel}
             </p>
           </div>
         </div>

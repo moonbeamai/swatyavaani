@@ -40,6 +40,7 @@ import {
 } from "@/lib/demoData";
 import { INDIAN_MEDICINES_DB } from "@/lib/medDictionary";
 import { speakText, stopSpeaking } from "@/lib/ttsClient";
+import { getUiLabels } from "@/lib/uiLabels";
 import type {
   LanguageMetadata,
   SupportedLanguageCode,
@@ -70,6 +71,25 @@ const COLOUR_BUTTON_INSTRUCTION: Record<string, string> = {
     "हे बरोबर असेल तर हिरवे बटण दाबा. काही बदलायचे असेल तर पिवळे बटण दाबा.",
   "en-IN":
     "If this is right, press the green button. To change anything, press the yellow button.",
+};
+
+const CONFIRM_SPOKEN_MESSAGE: Record<SupportedLanguageCode, string> = {
+  "hi-IN":
+    "ठीक है, धन्यवाद। आपकी जानकारी तैयार है। अब आप यह फोन डॉक्टर को दिखा दीजिए।",
+  "kn-IN":
+    "ಸರಿ, ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ವಿವರ ಸಿದ್ಧವಾಗಿದೆ. ಈಗ ಈ ಫೋನ್ ಅನ್ನು ವೈದ್ಯರಿಗೆ ತೋರಿಸಿ.",
+  "ta-IN":
+    "சரி, நன்றி. உங்கள் விவரம் தயாராகிவிட்டது. இப்போது இதை டாக்டரிடம் காட்டுங்கள்.",
+  "te-IN":
+    "సరే, ధన్యవాదాలు. మీ వివరాలు సిద్ధంగా ఉన్నాయి. ఇప్పుడు దీన్ని డాక్టర్‌కు చూపించండి.",
+  "mr-IN":
+    "ठीक आहे, धन्यवाद. तुमची माहिती तयार आहे. आता हे डॉक्टरांना दाखवा.",
+  "ml-IN":
+    "ശരി, നന്ദി. നിങ്ങളുടെ വിവരങ്ങൾ തയ്യാറാണ്. ഇപ്പോൾ ഇത് ഡോക്ടറെ കാണിക്കൂ.",
+  "bn-IN":
+    "ঠিক আছে, ধন্যবাদ। আপনার তথ্য তৈরি হয়ে গেছে। এখন এটি ডাক্তারকে দেখান।",
+  "en-IN":
+    "Okay, thank you. Your details are updated and ready. Please show this screen to the doctor.",
 };
 
 interface SymptomUiLabels {
@@ -475,6 +495,7 @@ function SymptomsContent() {
   }, [response]);
 
   const uiLabels = UI_LABELS[language] || UI_LABELS["en-IN"];
+  const sharedUi = getUiLabels(language);
 
   const playbackSpokenText = useMemo(() => {
     if (!response) return "";
@@ -505,6 +526,7 @@ function SymptomsContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
+              onClick={() => stopSpeaking()}
               aria-label="Back to Home"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DADCE0] bg-[#F8F9FA] text-[#202124] hover:bg-[#E8F0FE] hover:text-[#174EA6]"
             >
@@ -803,7 +825,7 @@ function SymptomsContent() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-extrabold text-[#137333]">
-                  For You ({languageMeta.nativeName})
+                  {sharedUi.symptoms.forYou}
                 </h2>
               </div>
 
@@ -815,7 +837,8 @@ function SymptomsContent() {
                 text={playbackSpokenText}
                 languageCode={response.detected_language || language}
                 autoPlay={!isConfirmed}
-                label="Listen to Your Summary"
+                label={sharedUi.symptoms.listenTitle}
+                subLabel={sharedUi.symptoms.listenSub}
                 replayLabel={uiLabels.replay}
                 slowerLabel={uiLabels.slower}
               />
@@ -859,6 +882,10 @@ function SymptomsContent() {
                     onClick={() => {
                       stopSpeaking();
                       setIsConfirmed(true);
+                      const confirmMsg =
+                        CONFIRM_SPOKEN_MESSAGE[language] ||
+                        CONFIRM_SPOKEN_MESSAGE["en-IN"];
+                      void speakText(confirmMsg, language, 0.92);
                     }}
                     className={`flex min-h-[58px] items-center justify-center gap-2 rounded-full px-4 py-3 text-lg font-extrabold text-white shadow-sm transition active:scale-[0.98] ${
                       isConfirmed

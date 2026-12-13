@@ -206,6 +206,13 @@ ${NATURAL_NATIVE_SPEECH_RULE}
 4. OUTPUT DISCIPLINE:
    - Always set mode to "symptom_intake".
    - Always output valid JSON matching the requested schema.
+5. CLINICAL TIMELINE FIDELITY RULE (FOR DOCTOR CARD chief_complaint AND duration):
+   - NEVER collapse different symptom timelines into one generic duration.
+   - If the patient mentions different start times for different symptoms (for example: "kal se bukhar hai, aaj subah vomiting hua"), doctor_english_summary.duration MUST state each symptom's exact onset separately:
+     * Good: "Fever: since yesterday; Vomiting: since this morning"
+     * Bad: "Since yesterday" (clinically misleading because it implies vomiting also started yesterday).
+   - If there is only one symptom or all symptoms truly share the same onset, keep doctor_english_summary.duration concise (for example: "2 days" or "Since yesterday").
+   - Ensure doctor_english_summary.chief_complaint (Main Complaint) and doctor_english_summary.duration reflect 100% of the factual details in the transcript without dropping timing, frequency, or severity qualifiers (such as "only at night", "this morning", "after eating", or "since morning").
 ${editInstructions}
 `.trim();
 }

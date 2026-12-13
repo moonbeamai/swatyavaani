@@ -11,6 +11,11 @@ export interface UiLanguageLabels {
     replay: string;
     slower: string;
   };
+  symptoms: {
+    forYou: string;
+    listenTitle: string;
+    listenSub: string;
+  };
   chat: {
     entryPrompt: string;
     tapToSpeak: string;
@@ -48,6 +53,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
       replay: "ಮತ್ತೆ ಕೇಳಿ",
       slower: "ನಿಧಾನ (0.75×)",
     },
+    symptoms: {
+      forYou: "ನಿಮಗಾಗಿ (ಕನ್ನಡ)",
+      listenTitle: "ನಿಮ್ಮ ವಿವರ ಕೇಳಿ",
+      listenSub: "ಯಾವಾಗ ಬೇಕಾದರೂ ಮತ್ತೆ ಅಥವಾ ನಿಧಾನವಾಗಿ ಕೇಳಿ",
+    },
     chat: {
       entryPrompt: "ವೈದ್ಯರೊಂದಿಗೆ ಮಾತನಾಡಲು ಕೆಳಗಿರುವ ಹಸಿರು ಬಟನ್ ಒತ್ತಿ.",
       tapToSpeak: "ಮಾತನಾಡಲು ಒತ್ತಿ",
@@ -82,6 +92,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
     shared: {
       replay: "फिर से सुनें",
       slower: "धीरे (0.75×)",
+    },
+    symptoms: {
+      forYou: "आपके लिए (हिन्दी)",
+      listenTitle: "अपनी बात फिर से सुनें",
+      listenSub: "कभी भी फिर से या धीरे सुन सकते हैं",
     },
     chat: {
       entryPrompt: "डॉक्टर से बात करने के लिए नीचे वाला हरा बटन दबाइए।",
@@ -118,6 +133,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
       replay: "மீண்டும் கேள்",
       slower: "மெதுவாக (0.75×)",
     },
+    symptoms: {
+      forYou: "உங்களுக்காக (தமிழ்)",
+      listenTitle: "உங்கள் விவரத்தைக் கேளுங்கள்",
+      listenSub: "எப்போது வேண்டுமானாலும் மீண்டும் அல்லது மெதுவாகக் கேட்கலாம்",
+    },
     chat: {
       entryPrompt: "டாக்டருடன் பேச கீழே உள்ள பச்சை பட்டனை அழுத்துங்கள்.",
       tapToSpeak: "பேச அழுத்தவும்",
@@ -152,6 +172,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
     shared: {
       replay: "మళ్ళీ వినండి",
       slower: "నెమ్మదిగా (0.75×)",
+    },
+    symptoms: {
+      forYou: "మీ కోసం (తెలుగు)",
+      listenTitle: "మీ వివరాలు వినండి",
+      listenSub: "ఎప్పుడైనా మళ్ళీ లేదా నెమ్మదిగా వినవచ్చు",
     },
     chat: {
       entryPrompt: "డాక్టర్‌తో మాట్లాడటానికి కింద ఉన్న ఆకుపచ్చ బటన్ నొక్కండి.",
@@ -188,6 +213,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
       replay: "पुन्हा ऐका",
       slower: "हळू (0.75×)",
     },
+    symptoms: {
+      forYou: "तुमच्यासाठी (मराठी)",
+      listenTitle: "तुमची माहिती ऐका",
+      listenSub: "कधीही पुन्हा किंवा हळू ऐकू शकता",
+    },
     chat: {
       entryPrompt: "डॉक्टरांशी बोलण्यासाठी खालील हिरवे बटण दाबा.",
       tapToSpeak: "बोलण्यासाठी दाबा",
@@ -222,6 +252,11 @@ const UI_LABELS_MAP: Record<string, UiLanguageLabels> = {
     shared: {
       replay: "Replay",
       slower: "Slower (0.75×)",
+    },
+    symptoms: {
+      forYou: "For You (English)",
+      listenTitle: "Listen to Your Summary",
+      listenSub: "Tap Replay or Slower anytime",
     },
     chat: {
       entryPrompt:
